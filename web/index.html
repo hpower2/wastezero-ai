@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WasteZero AI — Autonomous Compute, Cloud &amp; Token-Waste Auditor</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: #0f172a;
+      --surface-2: #162033;
+      --border: #1e293b;
+      --border-hi: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --emerald: #10b981;
+      --emerald-dim: rgba(16, 185, 129, 0.14);
+      --cyan: #06b6d4;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --orange: #f97316;
+      --violet: #8b5cf6;
+      --radius: 14px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: radial-gradient(circle at 15% 0%, rgba(16,185,129,0.10), transparent 45%),
+                  radial-gradient(circle at 85% 10%, rgba(6,182,212,0.09), transparent 45%),
+                  var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    .container { max-width: 1240px; margin: 0 auto; padding: 24px 20px 64px; }
+
+    /* Header */
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 16px; flex-wrap: wrap; padding-bottom: 22px;
+      border-bottom: 1px solid var(--border); margin-bottom: 24px;
+    }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .logo {
+      width: 44px; height: 44px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--emerald), var(--cyan));
+      display: grid; place-items: center; font-weight: 800; font-size: 20px;
+      color: #031510; box-shadow: 0 0 28px rgba(16,185,129,0.35);
+    }
+    .brand h1 { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+    .brand p { font-size: 13px; color: var(--muted); }
+    .badges { display: flex; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      font-size: 12px; font-weight: 600; padding: 5px 11px; border-radius: 999px;
+      background: var(--surface); border: 1px solid var(--border-hi); color: var(--muted);
+    }
+    .pill.green { background: var(--emerald-dim); border-color: rgba(16,185,129,0.4); color: #34d399; }
+
+    /* Scanner Input Card */
+    .panel {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 22px;
+      backdrop-filter: blur(8px);
+    }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .tab {
+      background: var(--surface-2); color: var(--muted); border: 1px solid var(--border);
+      padding: 8px 15px; border-radius: 10px; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: all .15s;
+    }
+    .tab:hover { color: var(--text); border-color: var(--border-hi); }
+    .tab.active {
+      background: var(--emerald-dim); color: #34d399; border-color: rgba(16,185,129,0.5);
+    }
+
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: stretch; }
+    input[type="text"], select, textarea {
+      background: #0b1120; color: var(--text); border: 1px solid var(--border-hi);
+      border-radius: 10px; padding: 11px 14px; font-size: 14px; font-family: var(--sans);
+      outline: none; transition: border-color .15s;
+    }
+    input[type="text"]:focus, select:focus, textarea:focus { border-color: var(--emerald); }
+    .grow { flex: 1; min-width: 240px; }
+    textarea {
+      width: 100%; min-height: 170px; font-family: var(--mono); font-size: 12.5px; resize: vertical;
+    }
+
+    .btn {
+      background: linear-gradient(135deg, var(--emerald), #059669);
+      color: #022c22; font-weight: 700; font-size: 14px; border: none;
+      padding: 11px 20px; border-radius: 10px; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 8px; transition: transform .1s, opacity .15s;
+    }
+    .btn:hover { opacity: 0.93; }
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.5; cursor: wait; }
+    .btn-ghost {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border-hi);
+      font-weight: 600; font-size: 13px; padding: 8px 14px; border-radius: 9px; cursor: pointer;
+    }
+    .btn-ghost:hover { border-color: var(--emerald); color: #34d399; }
+
+    .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
+    .chip-label { font-size: 12px; color: var(--muted); }
+    .chip {
+      font-size: 12px; padding: 5px 10px; border-radius: 8px; cursor: pointer;
+      background: #0b1120; border: 1px solid var(--border); color: #cbd5e1;
+      font-family: var(--mono);
+    }
+    .chip:hover { border-color: var(--cyan); color: #67e8f9; }
+
+    .sample-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+    .sample-card {
+      background: #0b1120; border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px; cursor: pointer; transition: border-color .15s, transform .12s;
+    }
+    .sample-card:hover { border-color: var(--emerald); transform: translateY(-2px); }
+    .sample-card h3 { font-size: 14px; margin-bottom: 5px; color: #f8fafc; }
+    .sample-card p { font-size: 12.5px; color: var(--muted); margin-bottom: 8px; }
+    .sample-files { font-family: var(--mono); font-size: 11px; color: #67e8f9; }
+
+    .status-bar {
+      margin-top: 12px; font-size: 13px; color: var(--muted); display: none; align-items: center; gap: 10px;
+    }
+    .status-bar.visible { display: flex; }
+    .status-bar.error { color: #fca5a5; }
+    .spinner {
+      width: 15px; height: 15px; border: 2px solid var(--border-hi);
+      border-top-color: var(--emerald); border-radius: 50%; animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px; margin-bottom: 22px;
+    }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 18px; position: relative; overflow: hidden;
+    }
+    .kpi-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    .kpi-value { font-size: 30px; font-weight: 800; margin: 6px 0 3px; letter-spacing: -0.02em; }
+    .kpi-sub { font-size: 12.5px; color: var(--muted); }
+    .kpi.usd .kpi-value { color: #34d399; }
+    .kpi.kwh .kpi-value { color: #38bdf8; }
+    .kpi.co2 .kpi-value { color: #a7f3d0; }
+    .kpi.grade .kpi-value { color: #fbbf24; }
+
+    /* Breakdown & Export Bar */
+    .split { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; margin-bottom: 22px; }
+    @media (max-width: 860px) { .split { grid-template-columns: 1fr; } }
+    .section-title {
+      font-size: 15px; font-weight: 700; margin-bottom: 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+
+    .bar-row { margin-bottom: 11px; }
+    .bar-meta { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 4px; }
+    .bar-track { height: 9px; background: #0b1120; border-radius: 999px; overflow: hidden; }
+    .bar-fill {
+      height: 100%; border-radius: 999px;
+      background: linear-gradient(90deg, var(--emerald), var(--cyan));
+      transition: width 0.35s ease;
+    }
+
+    .impact-list { list-style: none; display: grid; gap: 10px; }
+    .impact-item {
+      background: #0b1120; border: 1px solid var(--border); border-radius: 10px;
+      padding: 11px 13px; display: flex; justify-content: space-between; align-items: center; font-size: 13px;
+    }
+    .impact-item strong { color: #34d399; font-family: var(--mono); }
+
+    /* Filters & Findings */
+    .toolbar {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 10px; margin-bottom: 14px;
+    }
+    .filter-group { display: flex; gap: 6px; flex-wrap: wrap; }
+    .filter-btn {
+      background: #0b1120; color: var(--muted); border: 1px solid var(--border);
+      padding: 6px 11px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .filter-btn.active { border-color: var(--emerald); color: #34d399; background: var(--emerald-dim); }
+
+    .finding {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px 18px; margin-bottom: 14px;
+    }
+    .finding-head {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .sev {
+      font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em;
+      padding: 3px 8px; border-radius: 6px; display: inline-block; margin-right: 8px;
+    }
+    .sev-critical { background: rgba(239,68,68,0.18); color: #f87171; border: 1px solid rgba(239,68,68,0.35); }
+    .sev-high { background: rgba(249,115,22,0.18); color: #fb923c; border: 1px solid rgba(249,115,22,0.35); }
+    .sev-medium { background: rgba(245,158,11,0.16); color: #fbbf24; border: 1px solid rgba(245,158,11,0.35); }
+    .sev-low { background: rgba(6,182,212,0.16); color: #22d3ee; border: 1px solid rgba(6,182,212,0.35); }
+
+    .rule-tag { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+    .finding-title { font-size: 15px; font-weight: 700; margin-top: 4px; color: #f8fafc; }
+    .finding-file { font-family: var(--mono); font-size: 12px; color: #67e8f9; margin-top: 3px; }
+    .savings-pill {
+      font-family: var(--mono); font-size: 12.5px; font-weight: 700;
+      background: var(--emerald-dim); color: #34d399; border: 1px solid rgba(16,185,129,0.35);
+      padding: 6px 10px; border-radius: 9px; white-space: nowrap;
+    }
+    .finding-desc { font-size: 13.5px; color: #cbd5e1; margin-bottom: 10px; }
+    .finding-note { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+
+    .diff-box {
+      background: #060a12; border: 1px solid var(--border); border-radius: 10px;
+      overflow: hidden;
+    }
+    .diff-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 6px 12px; background: #0c1322; border-bottom: 1px solid var(--border);
+      font-size: 11.5px; color: var(--muted); font-family: var(--mono);
+    }
+    pre.diff {
+      padding: 12px; overflow-x: auto; font-family: var(--mono); font-size: 12px; line-height: 1.5;
+    }
+    .d-add { color: #4ade80; background: rgba(74, 222, 128, 0.08); display: block; }
+    .d-del { color: #f87171; background: rgba(248, 113, 113, 0.08); display: block; }
+    .d-hunk { color: #38bdf8; display: block; }
+    .d-ctx { color: #94a3b8; display: block; }
+
+    .hidden { display: none !important; }
+    .empty-state {
+      text-align: center; padding: 36px 16px; color: #34d399;
+      background: var(--emerald-dim); border: 1px solid rgba(16,185,129,0.35); border-radius: var(--radius);
+    }
+    footer {
+      margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--border);
+      font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">W0</div>
+        <div>
+          <h1>WasteZero AI</h1>
+          <p>Autonomous Compute, Cloud, CI &amp; LLM Token-Waste Auditor</p>
+        </div>
+      </div>
+      <div class="badges">
+        <span class="pill green">Arbiter Hacks V1 &middot; Rethinking Waste</span>
+        <span class="pill">Zero-Dep Python 3</span>
+        <span class="pill">FinOps + GreenOps</span>
+      </div>
+    </header>
+
+    <section class="panel">
+      <div class="tabs">
+        <button class="tab active" data-tab="sample">1-Click Demo Repos</button>
+        <button class="tab" data-tab="github">Live Public GitHub Repo</button>
+        <button class="tab" data-tab="custom">Paste Manifest / Code</button>
+      </div>
+
+      <!-- Tab 1: Demo Samples -->
+      <div id="pane-sample">
+        <div class="sample-grid" id="sample-grid"></div>
+      </div>
+
+      <!-- Tab 2: Live GitHub URL -->
+      <div id="pane-github" class="hidden">
+        <div class="row">
+          <input id="gh-input" class="grow" type="text" placeholder="https://github.com/owner/repo  or  owner/repo" />
+          <button id="gh-btn" class="btn">Scan Live Repo</button>
+        </div>
+        <div class="chips">
+          <span class="chip-label">Try live public repos:</span>
+          <button class="chip" data-repo="pallets/flask">pallets/flask</button>
+          <button class="chip" data-repo="tiangolo/fastapi">tiangolo/fastapi</button>
+          <button class="chip" data-repo="hpower2/wastezero-ai">hpower2/wastezero-ai</button>
+        </div>
+      </div>
+
+      <!-- Tab 3: Custom Paste -->
+      <div id="pane-custom" class="hidden">
+        <div class="row" style="margin-bottom:10px;">
+          <select id="custom-path">
+            <option value="Dockerfile">Dockerfile</option>
+            <option value=".github/workflows/ci.yml">.github/workflows/ci.yml</option>
+            <option value="k8s/deployment.yaml">k8s/deployment.yaml</option>
+            <option value="infra/main.tf">infra/main.tf</option>
+            <option value="docker-compose.yml">docker-compose.yml</option>
+            <option value="services/llm_worker.py">services/llm_worker.py</option>
+          </select>
+          <button id="custom-btn" class="btn">Audit Pasted File</button>
+        </div>
+        <textarea id="custom-code">FROM python:3.11
+WORKDIR /app
+RUN apt-get update && apt-get install -y curl git
+COPY requirements.txt .
+RUN pip install -r requirements.txt
+COPY . .
+CMD ["python", "app.py"]</textarea>
+      </div>
+
+      <div id="status-bar" class="status-bar">
+        <div class="spinner" id="status-spinner"></div>
+        <span id="status-text">Ready</span>
+      </div>
+    </section>
+
+    <!-- Results Section -->
+    <div id="results" class="hidden">
+      <div class="kpi-grid">
+        <div class="kpi usd">
+          <div class="kpi-label">Monthly Cost Waste Cut</div>
+          <div class="kpi-value" id="kpi-usd">$0</div>
+          <div class="kpi-sub" id="kpi-usd-yr">$0 / year</div>
+        </div>
+        <div class="kpi kwh">
+          <div class="kpi-label">Monthly Energy Saved</div>
+          <div class="kpi-value" id="kpi-kwh">0 kWh</div>
+          <div class="kpi-sub" id="kpi-kwh-yr">0 kWh / year</div>
+        </div>
+        <div class="kpi co2">
+          <div class="kpi-label">Carbon Prevented</div>
+          <div class="kpi-value" id="kpi-co2">0 kg</div>
+          <div class="kpi-sub" id="kpi-co2-eq">0 trees / year</div>
+        </div>
+        <div class="kpi grade">
+          <div class="kpi-label">Efficiency Grade</div>
+          <div class="kpi-value" id="kpi-grade">A+</div>
+          <div class="kpi-sub" id="kpi-meta">Waste Score 0/100 &middot; 0 files</div>
+        </div>
+      </div>
+
+      <div class="split">
+        <div class="panel" style="margin-bottom:0;">
+          <div class="section-title">
+            <span>Savings by Waste Category</span>
+            <span class="rule-tag" id="target-label"></span>
+          </div>
+          <div id="cat-bars"></div>
+        </div>
+        <div class="panel" style="margin-bottom:0;">
+          <div class="section-title">
+            <span>Environmental Impact &amp; Export</span>
+          </div>
+          <ul class="impact-list" id="impact-list"></ul>
+          <div class="row" style="margin-top:12px;">
+            <button class="btn-ghost" id="btn-dl-patch">Download .patch</button>
+            <button class="btn-ghost" id="btn-dl-md">Download Markdown</button>
+            <button class="btn-ghost" id="btn-dl-json">Download JSON</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top:20px;">
+        <div class="toolbar">
+          <div class="section-title" style="margin-bottom:0;">
+            <span>Actionable Waste Findings &amp; Auto-Generated Patches</span>
+          </div>
+          <div class="filter-group" id="cat-filters"></div>
+        </div>
+        <div id="findings-list"></div>
+      </div>
+    </div>
+
+    <footer>
+      <span>WasteZero AI &mdash; Built for Arbiter Hacks V1 (Theme Track: Rethinking Waste)</span>
+      <span>Emission factor: 0.418 kg CO2e/kWh (IEA global avg) &middot; EPA tree &amp; vehicle equivalents</span>
+    </footer>
+  </div>
+
+  <script>
+    let currentReport = null;
+    let activeCategory = "all";
+
+    const $ = (id) => document.getElementById(id);
+
+    function setStatus(msg, loading = false, isError = false) {
+      const bar = $("status-bar");
+      bar.classList.add("visible");
+      bar.classList.toggle("error", isError);
+      $("status-spinner").style.display = loading ? "block" : "none";
+      $("status-text").textContent = msg;
+    }
+
+    function clearStatus() {
+      $("status-bar").classList.remove("visible", "error");
+    }
+
+    // Tab switching
+    document.querySelectorAll(".tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const tab = btn.dataset.tab;
+        ["sample", "github", "custom"].forEach((t) => {
+          $("pane-" + t).classList.toggle("hidden", t !== tab);
+        });
+      });
+    });
+
+    // Quick GitHub repo chips
+    document.querySelectorAll(".chip[data-repo]").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        $("gh-input").value = chip.dataset.repo;
+        runGithubScan();
+      });
+    });
+
+    function esc(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function renderDiffHtml(diffText) {
+      if (!diffText) return "";
+      return diffText.split("\n").map((line) => {
+        if (line.startsWith("+") && !line.startsWith("+++")) return `<span class="d-add">${esc(line)}</span>`;
+        if (line.startsWith("-") && !line.startsWith("---")) return `<span class="d-del">${esc(line)}</span>`;
+        if (line.startsWith("@@") || line.startsWith("---") || line.startsWith("+++")) return `<span class="d-hunk">${esc(line)}</span>`;
+        return `<span class="d-ctx">${esc(line)}</span>`;
+      }).join("");
+    }
+
+    function renderReport(report) {
+      currentReport = report;
+      activeCategory = "all";
+      $("results").classList.remove("hidden");
+
+      $("kpi-usd").textContent = `$${report.total_monthly_usd_saved.toLocaleString(undefined, {maximumFractionDigits: 0})}`;
+      $("kpi-usd-yr").textContent = `$${report.total_annual_usd_saved.toLocaleString(undefined, {maximumFractionDigits: 0})} / year`;
+      $("kpi-kwh").textContent = `${report.total_monthly_kwh_saved.toLocaleString()} kWh`;
+      $("kpi-kwh-yr").textContent = `${report.total_annual_kwh_saved.toLocaleString()} kWh / year`;
+      $("kpi-co2").textContent = `${report.total_monthly_co2_kg_saved.toLocaleString()} kg`;
+      $("kpi-co2-eq").textContent = `~${report.equivalent_trees_yearly} mature trees / year`;
+      $("kpi-grade").textContent = report.efficiency_grade;
+      $("kpi-meta").textContent = `Waste Score ${report.waste_score}/100 · ${report.files_scanned} files scanned`;
+      $("target-label").textContent = report.target;
+
+      // Category bars
+      const maxUsd = Math.max(1, ...report.categories.map((c) => c.monthly_usd_saved));
+      const barsEl = $("cat-bars");
+      if (!report.categories.length) {
+        barsEl.innerHTML = `<p style="color:var(--muted);font-size:13px;">Zero waste detected across all scanned categories.</p>`;
+      } else {
+        barsEl.innerHTML = report.categories.map((c) => {
+          const pct = Math.max(6, Math.round((c.monthly_usd_saved / maxUsd) * 100));
+          return `
+            <div class="bar-row">
+              <div class="bar-meta">
+                <span><strong>${esc(c.category.toUpperCase())}</strong> (${c.findings_count} findings)</span>
+                <span>$${c.monthly_usd_saved.toLocaleString()}/mo &middot; ${c.monthly_co2_kg_saved} kg CO2e</span>
+              </div>
+              <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      // Environmental impact list
+      $("impact-list").innerHTML = `
+        <li class="impact-item"><span>Annual CO2e Prevented</span><strong>${report.total_annual_co2_kg_saved.toLocaleString()} kg</strong></li>
+        <li class="impact-item"><span>Equivalent Mature Trees / Yr</span><strong>${report.equivalent_trees_yearly} trees</strong></li>
+        <li class="impact-item"><span>Equivalent Car Miles Avoided</span><strong>${report.equivalent_miles_not_driven_yearly.toLocaleString()} mi</strong></li>
+        <li class="impact-item"><span>Actionable Patch Rules Fired</span><strong>${report.findings.length} patches</strong></li>
+      `;
+
+      // Category filters
+      const cats = ["all", ...report.categories.map((c) => c.category)];
+      $("cat-filters").innerHTML = cats.map((cat) => `
+        <button class="filter-btn ${cat === "all" ? "active" : ""}" data-cat="${esc(cat)}">${esc(cat.toUpperCase())}</button>
+      `).join("");
+      document.querySelectorAll(".filter-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeCategory = btn.dataset.cat;
+          document.querySelectorAll(".filter-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          renderFindings();
+        });
+      });
+
+      renderFindings();
+    }
+
+    function renderFindings() {
+      const container = $("findings-list");
+      const items = currentReport.findings.filter((f) => activeCategory === "all" || f.category === activeCategory);
+      if (!items.length) {
+        container.innerHTML = `<div class="empty-state"><h3>Clean GreenOps Baseline!</h3><p>No compute, cloud, CI, or LLM token waste findings in this view.</p></div>`;
+        return;
+      }
+      container.innerHTML = items.map((f, i) => `
+        <article class="finding">
+          <div class="finding-head">
+            <div>
+              <span class="sev sev-${esc(f.severity)}">${esc(f.severity)}</span>
+              <span class="rule-tag">${esc(f.rule_id)} &middot; ${esc(f.category)}</span>
+              <div class="finding-title">${esc(f.title)}</div>
+              <div class="finding-file">${esc(f.file_path)}:${f.line}</div>
+            </div>
+            <div class="savings-pill">-$${f.monthly_usd_saved}/mo &middot; -${f.monthly_kwh_saved} kWh &middot; -${f.monthly_co2_kg_saved} kg CO2e</div>
+          </div>
+          <p class="finding-desc">${esc(f.recommendation)}</p>
+          <p class="finding-note"><strong>Evidence:</strong> <code>${esc(f.evidence)}</code> &nbsp;|&nbsp; <strong>Model:</strong> ${esc(f.assumptions)}</p>
+          ${f.patch_diff ? `
+            <div class="diff-box">
+              <div class="diff-bar">
+                <span>Unified Diff Patch (${esc(f.file_path)})</span>
+                <button class="btn-ghost copy-patch-btn" data-idx="${i}" style="padding:3px 9px;font-size:11px;">Copy Patch</button>
+              </div>
+              <pre class="diff">${renderDiffHtml(f.patch_diff)}</pre>
+            </div>
+          ` : ""}
+        </article>
+      `).join("");
+
+      container.querySelectorAll(".copy-patch-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const item = items[Number(btn.dataset.idx)];
+          try {
+            await navigator.clipboard.writeText(item.patch_diff);
+            btn.textContent = "Copied!";
+            setTimeout(() => (btn.textContent = "Copy Patch"), 1400);
+          } catch {
+            btn.textContent = "Copy failed";
+          }
+        });
+      });
+    }
+
+    function downloadText(filename, content, mime = "text/plain") {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    $("btn-dl-patch").addEventListener("click", () => {
+      if (!currentReport) return;
+      downloadText("wastezero.patch", currentReport.combined_patch_diff || "# No patches needed\n");
+    });
+    $("btn-dl-md").addEventListener("click", () => {
+      if (!currentReport) return;
+      downloadText("wastezero-audit.md", currentReport.markdown_report || "", "text/markdown");
+    });
+    $("btn-dl-json").addEventListener("click", () => {
+      if (!currentReport) return;
+      downloadText("wastezero-audit.json", JSON.stringify(currentReport, null, 2), "application/json");
+    });
+
+    async function runSampleScan(sampleId) {
+      setStatus(`Auditing sample "${sampleId}"...`, true);
+      try {
+        const res = await fetch("/api/scan/sample", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sample_id: sampleId }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Scan failed");
+        clearStatus();
+        renderReport(data);
+      } catch (err) {
+        setStatus(err.message, false, true);
+      }
+    }
+
+    async function runGithubScan() {
+      const repo = $("gh-input").value.trim();
+      if (!repo) {
+        setStatus("Enter a public GitHub URL or owner/repo slug.", false, true);
+        return;
+      }
+      $("gh-btn").disabled = true;
+      setStatus(`Fetching live files from GitHub (${repo}) and auditing waste...`, true);
+      try {
+        const res = await fetch("/api/scan/github", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ repo }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "GitHub scan failed");
+        clearStatus();
+        renderReport(data);
+      } catch (err) {
+        setStatus(err.message, false, true);
+      } finally {
+        $("gh-btn").disabled = false;
+      }
+    }
+
+    async function runCustomScan() {
+      const path = $("custom-path").value;
+      const content = $("custom-code").value;
+      setStatus(`Auditing custom ${path}...`, true);
+      try {
+        const res = await fetch("/api/scan/custom", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ target: `custom/${path}`, files: [{ path, content }] }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Custom scan failed");
+        clearStatus();
+        renderReport(data);
+      } catch (err) {
+        setStatus(err.message, false, true);
+      }
+    }
+
+    $("gh-btn").addEventListener("click", runGithubScan);
+    $("gh-input").addEventListener("keydown", (e) => { if (e.key === "Enter") runGithubScan(); });
+    $("custom-btn").addEventListener("click", runCustomScan);
+
+    // Bootstrap sample cards & auto-load first demo repo
+    async function init() {
+      try {
+        const res = await fetch("/api/samples");
+        const data = await res.json();
+        const grid = $("sample-grid");
+        grid.innerHTML = data.samples.map((s) => `
+          <div class="sample-card" data-sample="${esc(s.id)}">
+            <h3>${esc(s.name)}</h3>
+            <p>${esc(s.description)}</p>
+            <div class="sample-files">${esc(s.files.join(" · "))}</div>
+          </div>
+        `).join("");
+        grid.querySelectorAll(".sample-card").forEach((card) => {
+          card.addEventListener("click", () => runSampleScan(card.dataset.sample));
+        });
+        if (data.samples.length) {
+          runSampleScan(data.samples[0].id);
+        }
+      } catch (err) {
+        setStatus("Could not load samples: " + err.message, false, true);
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
